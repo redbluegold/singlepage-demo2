@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import LenisProvider from "@/components/LenisProvider";
+import DeviceCapabilityProvider from "@/components/DeviceCapabilityProvider";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -54,7 +55,9 @@ export default function RootLayout({
       className={`dark ${playfair.variable} ${cormorant.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="bg-obsidian text-ivory font-sans antialiased">
-        <LenisProvider>{children}</LenisProvider>
+        <DeviceCapabilityProvider>
+          <LenisProvider>{children}</LenisProvider>
+        </DeviceCapabilityProvider>
       </body>
     </html>
   );

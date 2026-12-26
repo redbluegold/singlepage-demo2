@@ -39,7 +39,7 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen w-full flex-col justify-center overflow-hidden bg-obsidian py-20 lg:h-[100dvh] lg:min-h-[640px] lg:max-h-[960px] lg:pb-7 lg:pt-[72px]"
+      className="relative flex min-h-[100svh] w-full flex-col justify-center overflow-hidden bg-obsidian pb-12 pt-20 lg:h-[100dvh] lg:min-h-[640px] lg:max-h-[960px] lg:pb-7 lg:pt-[72px]"
     >
       {/* True 3D Interactive Hexagonal Rod Grid background (full hero strength) */}
       <HexRodBackground variant="hero" />
@@ -116,7 +116,7 @@ export default function Hero() {
               <MagneticButton
                 ariaLabel="Read institutional vision"
                 onClick={() => scrollTo("#vision")}
-                className="!px-5 !py-2.5 text-xs"
+                className="!min-h-[48px] !px-5 !py-2.5 text-xs"
               >
                 <span className="font-mono text-[11px] uppercase tracking-[0.2em]">
                   Read Vision
@@ -127,7 +127,7 @@ export default function Hero() {
               <button
                 type="button"
                 onClick={() => scrollTo("#tenure")}
-                className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted underline decoration-hairline underline-offset-8 transition-colors duration-300 hover:text-ivory hover:decoration-champagne"
+                className="inline-flex min-h-[44px] items-center font-mono text-[11px] uppercase tracking-[0.18em] text-muted underline decoration-hairline underline-offset-8 transition-colors duration-300 hover:text-ivory hover:decoration-champagne"
               >
                 Tenure 2018 &ndash; Present
               </button>

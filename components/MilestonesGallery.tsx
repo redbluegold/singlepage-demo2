@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useDeviceCapability } from "./DeviceCapabilityProvider";
 
 interface MilestoneExhibit {
   id: string;
@@ -115,7 +116,9 @@ export default function MilestonesGallery() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const snapTrackRef = useRef<HTMLDivElement | null>(null);
   const captionRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const { isMobile, isTabletOrTouch, reducedMotion } = useDeviceCapability();
 
   const imagesRef = useRef<Array<HTMLImageElement | HTMLCanvasElement>>([]);
   const loadedFlagsRef = useRef<boolean[]>(
@@ -144,7 +147,8 @@ export default function MilestonesGallery() {
 
   const [isDragging, setIsDragging] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
-  const [useFallbackLayout, setUseFallbackLayout] = useState(false);
+  const [snapIndex, setSnapIndex] = useState(0);
+  const useFallbackLayout = isMobile || isTabletOrTouch || reducedMotion;
 
   // Horizontal track motion value + spring inertia
   const scrollX = useMotionValue(0);
@@ -197,18 +201,40 @@ export default function MilestonesGallery() {
     return () => observer.disconnect();
   }, [syncThemeColors]);
 
-  useEffect(() => {
-    const check = () => {
-      const small = window.innerWidth < 640;
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      setUseFallbackLayout(small || reduced);
-    };
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
+  // Scroll native snap track to a specific exhibit card
+  const scrollSnapTo = useCallback((idx: number) => {
+    const track = snapTrackRef.current;
+    if (!track) return;
+    const clamped =
+      (idx + MILESTONE_EXHIBITS.length) % MILESTONE_EXHIBITS.length;
+    const card = track.children[clamped] as HTMLElement | undefined;
+    if (card) {
+      card.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+      setSnapIndex(clamped);
+    }
   }, []);
+
+  const handleSnapScroll = () => {
+    const track = snapTrackRef.current;
+    if (!track) return;
+    const center = track.scrollLeft + track.clientWidth / 2;
+    let closest = 0;
+    let minDist = Infinity;
+    Array.from(track.children).forEach((child, idx) => {
+      const el = child as HTMLElement;
+      const elCenter = el.offsetLeft + el.clientWidth / 2;
+      const dist = Math.abs(elCenter - center);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = idx;
+      }
+    });
+    setSnapIndex(closest);
+  };
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark");
@@ -594,28 +620,30 @@ export default function MilestonesGallery() {
 
         <div className="flex items-center gap-4">
           <span className="hidden text-[12px] text-muted md:inline">
-            Drag or scroll horizontally
+            {useFallbackLayout ? "Swipe or use arrows" : "Drag or scroll horizontally"}
           </span>
-          {!useFallbackLayout && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => stepBy(1)}
-                aria-label="Previous milestone"
-                className="flex h-9 w-9 items-center justify-center rounded-none border border-hairline bg-transparent text-ivory transition-colors hover:border-champagne hover:text-champagne"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => stepBy(-1)}
-                aria-label="Next milestone"
-                className="flex h-9 w-9 items-center justify-center rounded-none border border-hairline bg-transparent text-ivory transition-colors hover:border-champagne hover:text-champagne"
-              >
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                useFallbackLayout ? scrollSnapTo(snapIndex - 1) : stepBy(1)
+              }
+              aria-label="Previous milestone"
+              className="flex h-11 w-11 items-center justify-center rounded-none border border-hairline bg-transparent text-ivory transition-colors hover:border-champagne hover:text-champagne md:h-9 md:w-9"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                useFallbackLayout ? scrollSnapTo(snapIndex + 1) : stepBy(-1)
+              }
+              aria-label="Next milestone"
+              className="flex h-11 w-11 items-center justify-center rounded-none border border-hairline bg-transparent text-ivory transition-colors hover:border-champagne hover:text-champagne md:h-9 md:w-9"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -689,40 +717,63 @@ export default function MilestonesGallery() {
           </motion.div>
         </div>
       ) : (
-        /* Native CSS horizontal snap-scroll fallback for mobile (<640px) & reduced motion */
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4">
-          {MILESTONE_EXHIBITS.map((exhibit) => (
-            <figure
-              key={exhibit.id}
-              className="w-[78vw] max-w-[290px] shrink-0 snap-center rounded-none border border-hairline bg-surface"
-            >
-              <div className="aspect-[2/3] w-full overflow-hidden bg-obsidian">
-                <img
-                  src={exhibit.src}
-                  alt={exhibit.title}
-                  className="h-full w-full object-cover"
-                  loading="lazy"
-                />
-              </div>
-              <figcaption className="border-t border-hairline px-4 py-3">
-                <div className="flex items-center gap-2 text-xs tabular-nums lining-nums">
-                  <span className="text-muted">{exhibit.index}</span>
-                  <span className="text-muted/60">&middot;</span>
-                  <span className="text-muted">{exhibit.year}</span>
-                  <span className="text-muted/60">&middot;</span>
-                  <span className="font-semibold text-champagne">
-                    {exhibit.metric}
-                  </span>
+        /* Native CSS horizontal snap-scroll track for tablet, mobile, touch & reduced motion */
+        <div>
+          <div
+            ref={snapTrackRef}
+            onScroll={handleSnapScroll}
+            className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 sm:gap-6 sm:px-12"
+          >
+            {MILESTONE_EXHIBITS.map((exhibit) => (
+              <figure
+                key={exhibit.id}
+                className="w-[84vw] max-w-[320px] shrink-0 snap-center rounded-none border border-hairline bg-surface sm:w-[44vw] sm:max-w-[340px]"
+              >
+                <div className="aspect-[2/3] w-full overflow-hidden bg-obsidian">
+                  <img
+                    src={exhibit.src}
+                    alt={exhibit.title}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
                 </div>
-                <p className="mt-1 whitespace-normal break-words font-serif text-base leading-snug text-ivory">
-                  {exhibit.title}
-                </p>
-                <p className="mt-1 whitespace-normal text-xs leading-relaxed text-muted">
-                  {exhibit.outcome}
-                </p>
-              </figcaption>
-            </figure>
-          ))}
+                <figcaption className="border-t border-hairline px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums lining-nums">
+                    <span className="text-muted">{exhibit.index}</span>
+                    <span className="text-muted/60">&middot;</span>
+                    <span className="text-muted">{exhibit.year}</span>
+                    <span className="text-muted/60">&middot;</span>
+                    <span className="font-semibold text-champagne">
+                      {exhibit.metric}
+                    </span>
+                  </div>
+                  <p className="mt-1 whitespace-normal break-words font-serif text-base leading-snug text-ivory">
+                    {exhibit.title}
+                  </p>
+                  <p className="mt-1 whitespace-normal text-xs leading-relaxed text-muted">
+                    {exhibit.outcome}
+                  </p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          {/* Dot Indicators */}
+          <div className="mt-3 flex items-center justify-center gap-2 px-6">
+            {MILESTONE_EXHIBITS.map((exhibit, idx) => (
+              <button
+                key={exhibit.id}
+                type="button"
+                aria-label={`View milestone ${exhibit.index}: ${exhibit.title}`}
+                onClick={() => scrollSnapTo(idx)}
+                className={`h-1.5 rounded-none transition-all duration-300 ${
+                  idx === snapIndex
+                    ? "w-7 bg-champagne"
+                    : "w-2 bg-hairline hover:bg-muted"
+                }`}
+              />
+            ))}
+          </div>
         </div>
       )}
     </section>

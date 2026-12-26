@@ -20,6 +20,7 @@
 /* Light Mode — High-Contrast Warm Alabaster & Antique Bronze */
 :root {
   color-scheme: light;
+  --nav-h: 56px;
   --bg-obsidian: #f2efe9;
   --bg-surface: #e6e1d6;
   --text-ivory: #0f1115;
@@ -100,6 +101,39 @@ html:not(.dark) .text-muted {
 }
 html:not(.dark) .text-champagne {
   color: #8a6214;
+}
+
+/* Compact Laptop (1024px+ width, <= 780px height) — tighten vertical pacing so sections fit 100svh */
+html[data-device="laptop"] section#vision,
+html[data-device="laptop"] section#tenure {
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+html[data-device="laptop"] section#milestones {
+  padding-top: 2.25rem;
+  padding-bottom: 2.5rem;
+}
+html[data-device="laptop"] section#top {
+  height: 100svh;
+  min-height: 580px;
+  padding-top: calc(var(--nav-h) + 0.75rem);
+  padding-bottom: 1.25rem;
+}
+
+/* Mobile (<= 767px) — prevent iOS auto-zoom & ensure comfortable touch targets */
+html[data-device="mobile"] input,
+html[data-device="mobile"] select,
+html[data-device="mobile"] textarea {
+  font-size: 16px;
+}
+
+/* Clean hidden scrollbar for native horizontal snap tracks */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 ::selection {

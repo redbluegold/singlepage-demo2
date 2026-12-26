@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import Lenis from "lenis";
+import { useDeviceCapability } from "./DeviceCapabilityProvider";
 
 interface LenisContextValue {
   scrollTo: (target: string | number | HTMLElement) => void;
@@ -23,13 +24,18 @@ export function useLenisScroll() {
 
 export default function LenisProvider({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const { isMobile, isTabletOrTouch, reducedMotion, hydrated } =
+    useDeviceCapability();
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    if (!hydrated) return;
 
-    if (prefersReducedMotion) {
+    // Disable Lenis smooth-wheel hijacking on tablet, mobile, touch devices, or reduced motion
+    if (isMobile || isTabletOrTouch || reducedMotion) {
+      if (lenisRef.current) {
+        lenisRef.current.destroy();
+        lenisRef.current = null;
+      }
       return;
     }
 
@@ -57,13 +63,13 @@ export default function LenisProvider({ children }: { children: ReactNode }) {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [hydrated, isMobile, isTabletOrTouch, reducedMotion]);
 
   const scrollTo = (target: string | number | HTMLElement) => {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(target, {
-        offset: -72,
-        duration: 1.25,
+        offset: -56,
+        duration: 1.2,
       });
       return;
     }

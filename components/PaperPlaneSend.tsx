@@ -130,7 +130,7 @@ export default function PaperPlaneSend({
         disabled={disabled || isBusy}
         onClick={runOrbitalFlight}
         aria-live="polite"
-        className="group relative isolate inline-flex h-12 min-w-[238px] items-center justify-center overflow-visible rounded-none text-obsidian disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        className="group relative isolate inline-flex min-h-[48px] min-w-[238px] items-center justify-center overflow-visible rounded-none text-obsidian disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         {/* Layer 1 (z-10): Solid opaque fill & border — z-0 plane passes cleanly behind */}
         <span
@@ -262,7 +262,7 @@ export function MessagePrincipalForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Prof. Rohan Deshmukh"
-            className="rounded-none border border-hairline bg-surface/60 px-4 py-3 text-[14px] text-ivory placeholder:text-muted/55 transition-colors focus:border-champagne focus:outline-none"
+            className="min-h-[48px] rounded-none border border-hairline bg-surface/60 px-4 py-3 text-base text-ivory placeholder:text-muted/55 transition-colors focus:border-champagne focus:outline-none sm:text-[14px]"
           />
         </label>
 
@@ -276,7 +276,7 @@ export function MessagePrincipalForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@institution.edu.in"
-            className="rounded-none border border-hairline bg-surface/60 px-4 py-3 text-[14px] text-ivory placeholder:text-muted/55 transition-colors focus:border-champagne focus:outline-none"
+            className="min-h-[48px] rounded-none border border-hairline bg-surface/60 px-4 py-3 text-base text-ivory placeholder:text-muted/55 transition-colors focus:border-champagne focus:outline-none sm:text-[14px]"
           />
         </label>
       </div>
@@ -291,7 +291,7 @@ export function MessagePrincipalForm() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Regarding academic collaboration, keynote invitation, or governance correspondence..."
-          className="resize-none rounded-none border border-hairline bg-surface/60 px-4 py-3 text-[14px] leading-relaxed text-ivory placeholder:text-muted/55 transition-colors focus:border-champagne focus:outline-none"
+          className="resize-none rounded-none border border-hairline bg-surface/60 px-4 py-3 text-base leading-relaxed text-ivory placeholder:text-muted/55 transition-colors focus:border-champagne focus:outline-none sm:text-[14px]"
         />
       </label>
 
