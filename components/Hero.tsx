@@ -39,7 +39,7 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen w-full flex-col justify-center overflow-hidden bg-obsidian py-20 lg:h-[100dvh] lg:min-h-[620px] lg:max-h-[920px] lg:pb-8 lg:pt-20"
+      className="relative flex min-h-screen w-full flex-col justify-center overflow-hidden bg-obsidian py-20 lg:h-[100dvh] lg:min-h-[640px] lg:max-h-[960px] lg:pb-7 lg:pt-[72px]"
     >
       {/* True 3D Interactive Hexagonal Rod Grid background (full hero strength) */}
       <HexRodBackground variant="hero" />
@@ -81,7 +81,7 @@ export default function Hero() {
                 cursorColor="var(--accent-champagne)"
                 cursorBlinkDuration={0.55}
                 typeEffect="blur"
-                className="font-serif text-[clamp(2.5rem,5vw,4.25rem)] font-medium leading-[1.02] tracking-[-0.025em] text-ivory"
+                className="font-serif text-[clamp(3.1rem,6.2vw,5.4rem)] font-medium leading-[0.99] tracking-[-0.028em] text-ivory"
               />
             </div>
 
@@ -100,7 +100,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.75, delay: 0.68, ease: [0.22, 1, 0.36, 1] }}
-              className="mb-6 max-w-lg text-base font-light leading-relaxed text-ivory/90 lg:text-[17px]"
+              className="mb-6 max-w-xl text-base font-light leading-relaxed text-ivory/90 lg:text-[18.5px]"
             >
               Cultivating ethical engineers, rigorous research, and resilient
               academic autonomy for India&apos;s next industrial century.
@@ -144,7 +144,7 @@ export default function Hero() {
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
                   Tenure
                 </p>
-                <p className="mt-1 font-editorial-num text-[22px] font-normal leading-none tracking-[-0.01em] text-ivory">
+                <p className="mt-1 font-editorial-num text-[26px] font-normal leading-none tracking-[-0.01em] text-ivory">
                   08{" "}
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                     Yrs
@@ -155,9 +155,9 @@ export default function Hero() {
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
                   NAAC Grade
                 </p>
-                <p className="mt-1 font-editorial-num text-[22px] font-normal leading-none tracking-[-0.01em] text-ivory">
+                <p className="mt-1 font-editorial-num text-[26px] font-normal leading-none tracking-[-0.01em] text-ivory">
                   A+{" "}
-                  <span className="font-editorial-num text-[17px] text-champagne">
+                  <span className="font-editorial-num text-[20px] text-champagne">
                     3.54
                   </span>
                 </p>
@@ -166,7 +166,7 @@ export default function Hero() {
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
                   Research
                 </p>
-                <p className="mt-1 font-editorial-num text-[22px] font-normal leading-none tracking-[-0.01em] text-ivory">
+                <p className="mt-1 font-editorial-num text-[26px] font-normal leading-none tracking-[-0.01em] text-ivory">
                   140+{" "}
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                     Papers
@@ -185,7 +185,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="relative w-full max-w-[360px] lg:ml-auto"
+              className="relative w-full max-w-[400px] lg:ml-auto lg:max-w-[420px]"
             >
               {/* Offset Architectural Backing Frame */}
               <motion.div
@@ -197,7 +197,7 @@ export default function Hero() {
               {/* Matte Architectural Placeholder Frame */}
               <motion.figure
                 style={{ x: frameX, y: frameY }}
-                className="relative flex aspect-[4/5] w-full flex-col justify-between rounded-none border border-hairline bg-surface/80 p-3 backdrop-blur-sm lg:max-h-[66vh]"
+                className="relative flex aspect-[3/4] w-full flex-col justify-between rounded-none border border-hairline bg-surface/80 p-3.5 backdrop-blur-sm lg:h-[75vh] lg:max-h-[680px] lg:aspect-auto"
               >
                 {/* Crisp Thin Corner Brackets */}
                 <span
