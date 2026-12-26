@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { label: "Contact", href: "#contact", index: "04" },
 ];
 
-function HexRippleThemeButton({ mobile = false }: { mobile?: boolean }) {
+function HexRippleThemeButton() {
   const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
@@ -35,7 +35,6 @@ function HexRippleThemeButton({ mobile = false }: { mobile?: boolean }) {
     const nextDark = !document.documentElement.classList.contains("dark");
     const nextTheme = nextDark ? "dark" : "light";
 
-    // Live class switch without freezing the Hero 3D canvas in a View Transition screenshot
     document.documentElement.classList.toggle("dark", nextDark);
     setIsDark(nextDark);
     try {
@@ -44,7 +43,6 @@ function HexRippleThemeButton({ mobile = false }: { mobile?: boolean }) {
       // Ignore storage access restrictions
     }
 
-    // Launch cascading hexagonal ripple from the toggle button's exact viewport center
     window.dispatchEvent(
       new CustomEvent("hex-theme-ripple", {
         detail: { x, y, nextTheme },
@@ -58,14 +56,12 @@ function HexRippleThemeButton({ mobile = false }: { mobile?: boolean }) {
       onClick={handleToggle}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={isDark}
-      className={`flex items-center justify-center rounded-none border border-hairline bg-transparent text-ivory transition-colors duration-300 hover:border-champagne hover:text-champagne focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne ${
-        mobile ? "h-10 w-10" : "h-9 w-9"
-      }`}
+      className="flex h-8 w-8 items-center justify-center rounded-none border border-hairline bg-transparent text-ivory transition-colors duration-300 hover:border-champagne hover:text-champagne focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
     >
       {isDark ? (
-        <Sun className="h-4 w-4" aria-hidden="true" />
+        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
       ) : (
-        <Moon className="h-4 w-4" aria-hidden="true" />
+        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
       )}
     </button>
   );
@@ -92,44 +88,44 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
+      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
         scrolled
           ? "border-b border-hairline bg-[var(--nav-scrolled-bg)] backdrop-blur-md"
           : "border-b border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-6 md:px-12 lg:px-16">
-        {/* Monogram */}
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-6 py-0 md:px-12 lg:px-16">
+        {/* Compact Monogram */}
         <button
           type="button"
           onClick={() => handleNavClick("#top")}
           aria-label="Scroll to top — Dr. Arvind Kulkarni"
-          className="group flex items-center gap-3.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne focus-visible:ring-offset-4 focus-visible:ring-offset-obsidian"
+          className="group flex items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne focus-visible:ring-offset-4 focus-visible:ring-offset-obsidian"
         >
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-none border border-hairline-accent transition-colors duration-300 group-hover:border-champagne">
-            <span className="font-serif text-[15px] font-medium tracking-[0.04em] text-ivory">
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-none border border-hairline-accent transition-colors duration-300 group-hover:border-champagne">
+            <span className="font-serif text-xs font-medium tracking-[0.04em] text-ivory">
               AK
             </span>
           </span>
           <span className="hidden flex-col items-start text-left sm:flex">
-            <span className="font-serif text-[14px] leading-tight tracking-[0.02em] text-ivory">
+            <span className="font-serif text-sm leading-tight tracking-[0.015em] text-ivory">
               Arvind Kulkarni
             </span>
-            <span className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-muted">
+            <span className="font-mono text-[10px] uppercase leading-tight tracking-[0.16em] text-muted">
               Deccan Inst. of Tech
             </span>
           </span>
         </button>
 
-        {/* Desktop Links + Live Ripple Theme Toggle */}
-        <div className="hidden items-center gap-8 md:flex">
-          <nav aria-label="Primary" className="flex items-center gap-9">
+        {/* Desktop Links + Compact Theme Toggle */}
+        <div className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Primary" className="flex items-center gap-8">
             {NAV_LINKS.map((item) => (
               <button
                 key={item.href}
                 type="button"
                 onClick={() => handleNavClick(item.href)}
-                className="group relative py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted transition-colors duration-300 hover:text-ivory focus-visible:outline-none focus-visible:text-ivory"
+                className="group relative py-1 font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted transition-colors duration-300 hover:text-ivory focus-visible:outline-none focus-visible:text-ivory"
               >
                 <span>{item.label}</span>
                 <span
@@ -145,7 +141,7 @@ export default function Navbar() {
 
         {/* Mobile Controls */}
         <div className="flex items-center gap-2 md:hidden">
-          <HexRippleThemeButton mobile />
+          <HexRippleThemeButton />
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
@@ -153,12 +149,12 @@ export default function Navbar() {
             aria-label={
               mobileOpen ? "Close navigation menu" : "Open navigation menu"
             }
-            className="inline-flex h-10 w-10 items-center justify-center rounded-none border border-hairline text-ivory transition-colors hover:border-champagne"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-none border border-hairline text-ivory transition-colors hover:border-champagne"
           >
             {mobileOpen ? (
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             ) : (
-              <Menu className="h-4 w-4" />
+              <Menu className="h-3.5 w-3.5" />
             )}
           </button>
         </div>
@@ -173,7 +169,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="border-b border-hairline bg-obsidian/95 px-6 pb-8 pt-4 backdrop-blur-lg md:hidden"
+            className="border-b border-hairline bg-obsidian/95 px-6 pb-6 pt-2 backdrop-blur-lg md:hidden"
           >
             <div className="flex flex-col divide-y divide-hairline">
               {NAV_LINKS.map((item) => (
@@ -181,7 +177,7 @@ export default function Navbar() {
                   key={item.href}
                   type="button"
                   onClick={() => handleNavClick(item.href)}
-                  className="flex items-center justify-between py-4 text-left font-mono text-[12px] uppercase tracking-[0.22em] text-ivory transition-colors hover:text-champagne"
+                  className="flex items-center justify-between py-3.5 text-left font-mono text-[11px] uppercase tracking-[0.2em] text-ivory transition-colors hover:text-champagne"
                 >
                   <span>{item.label}</span>
                   <span className="text-[10px] text-muted">{item.index}</span>

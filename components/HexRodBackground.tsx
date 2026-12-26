@@ -20,8 +20,13 @@ interface HexRippleEventDetail {
   nextTheme: "light" | "dark";
 }
 
-export default function HexRodBackground() {
+export default function HexRodBackground({
+  variant = "hero",
+}: {
+  variant?: "hero" | "footer";
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const isFooter = variant === "footer";
 
   useEffect(() => {
     const container = containerRef.current;
@@ -34,7 +39,7 @@ export default function HexRodBackground() {
     let width = container.clientWidth || window.innerWidth;
     let height = container.clientHeight || window.innerHeight;
 
-    // True bird's-eye centered perspective camera (no tilt, symmetric radial extrusion)
+    // True bird's-eye centered perspective camera (symmetric radial extrusion)
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.5, 120);
     const cameraZ = 18;
@@ -60,14 +65,14 @@ export default function HexRodBackground() {
     renderer.domElement.style.pointerEvents = "none";
     container.appendChild(renderer.domElement);
 
-    // Exact mathematical pointy-top honeycomb packing in XY plane (facing +Z camera)
+    // Exact mathematical pointy-top honeycomb packing in XY plane
     const radius = 0.88;
-    const rodRadius = radius * 0.992; // uniform razor-thin hairline seam
+    const rodRadius = radius * 0.992;
     const rodHeight = 4.6;
     const xStep = radius * Math.sqrt(3);
     const yStep = radius * 1.5;
 
-    // Seamless edge overscan past top (behind navbar), bottom, left, and right
+    // Seamless edge overscan
     const cols = 27;
     const rows = 19;
     const initialDark = document.documentElement.classList.contains("dark");
@@ -93,7 +98,7 @@ export default function HexRodBackground() {
 
     const count = rods.length;
 
-    // Solid matching backdrop seam plane right beneath the rods (#CFC9BE light, #0B0C10 dark)
+    // Solid matching backdrop seam plane right beneath the rods
     const backdropGeo = new THREE.PlaneGeometry(80, 60);
     const backdropMat = new THREE.MeshBasicMaterial({
       color: initialDark ? 0x0b0c10 : 0xcfc9be,
@@ -102,7 +107,7 @@ export default function HexRodBackground() {
     backdrop.position.z = -rodHeight - 0.1;
     scene.add(backdrop);
 
-    // 1. Primary Hexagonal Rod InstancedMesh oriented along Z (top face pointing straight at +Z camera)
+    // 1. Primary Hexagonal Rod InstancedMesh
     const rodGeometry = new THREE.CylinderGeometry(
       rodRadius,
       rodRadius,
@@ -122,7 +127,7 @@ export default function HexRodBackground() {
     rodMesh.receiveShadow = true;
     scene.add(rodMesh);
 
-    // 2. Thin hexagonal top-rim bevel edges (opacity 0.04 at rest, up to 0.55 on dip/wavefront)
+    // 2. Reactive hexagonal top-rim edge mesh — ENABLED IN BOTH LIGHT & DARK MODE
     const rimGeometry = new THREE.RingGeometry(
       rodRadius * 0.945,
       rodRadius * 0.996,
@@ -133,13 +138,13 @@ export default function HexRodBackground() {
     const rimMaterial = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.55,
+      opacity: 1, // per-rod visual brightness encoded smoothly via vertex color + resting alpha scaling
       depthWrite: false,
     });
     const rimMesh = new THREE.InstancedMesh(rimGeometry, rimMaterial, count);
     scene.add(rimMesh);
 
-    // Balanced sculptural lighting rig for strong 3D wall contrast in BOTH modes
+    // Lighting Rig
     const ambientLight = new THREE.AmbientLight(
       0xffffff,
       initialDark ? 0.44 : 0.62
@@ -180,21 +185,30 @@ export default function HexRodBackground() {
     cursorLight.position.set(0, 0, 2.2);
     scene.add(cursorLight);
 
-    // Distinct high-contrast colors
+    // Rod surface colors
     const lightRodColor = new THREE.Color(0xf2efe9); // warm alabaster
     const darkRodColor = new THREE.Color(0x1a1e26); // matte graphite/obsidian
     const tempRodColor = new THREE.Color();
 
-    const lightRimRest = new THREE.Color(0xd2ccc0);
-    const darkRimRest = new THREE.Color(0x212631);
-    const accentGold = new THREE.Color(0xd4af37);
-    const tempRimColor = new THREE.Color();
+    // Edge colors (blended against rod surface to emulate crisp opacity: 0.22 light rest -> 0.62 bronze, 0.06 dark rest -> 0.58 gold)
+    const lightRestEdge = lightRodColor.clone().lerp(new THREE.Color(0xa69f93), 0.22);
+    const lightActiveEdge = lightRodColor.clone().lerp(new THREE.Color(0x8a6214), 0.62);
+    const darkRestEdge = darkRodColor.clone().lerp(new THREE.Color(0x8e929b), 0.08);
+    const darkActiveEdge = darkRodColor.clone().lerp(new THREE.Color(0xd4af37), 0.58);
+
+    const tempRestEdge = new THREE.Color();
+    const tempActiveEdge = new THREE.Color();
+    const tempFinalEdge = new THREE.Color();
 
     const dummy = new THREE.Object3D();
 
     let targetDark = initialDark;
+    let isVisible = true;
+    let needsStaticSnapRender = false;
 
-    // Single unified expanding wave front state (zero leading gray flash)
+    const displacementScale = isFooter ? 0.45 : 1.0;
+
+    // Single unified expanding wave front state
     const ripple = {
       active: false,
       startTime: 0,
@@ -212,6 +226,7 @@ export default function HexRodBackground() {
 
     const projectScreenToGrid = (clientX: number, clientY: number) => {
       const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, camera);
@@ -221,26 +236,40 @@ export default function HexRodBackground() {
       return null;
     };
 
+    const snapAllToTheme = (dark: boolean) => {
+      ripple.active = false;
+      const mix = dark ? 1 : 0;
+      for (let i = 0; i < count; i++) {
+        rods[i].themeMix = mix;
+        rods[i].waveImpulse = 0;
+        rods[i].waveShimmer = 0;
+      }
+      backdropMat.color.setHex(dark ? 0x0b0c10 : 0xcfc9be);
+      rodMaterial.roughness = dark ? 0.56 : 0.82;
+      rodMaterial.metalness = dark ? 0.24 : 0.04;
+      ambientLight.intensity = dark ? 0.44 : 0.62;
+      keyLight.intensity = dark ? 1.6 : 1.75;
+      rimLight.intensity = dark ? 0.7 : 0.42;
+      cursorLight.intensity = dark ? 10 : 0;
+      needsStaticSnapRender = true;
+    };
+
     const handleRippleEvent = (event: Event) => {
       const detail = (event as CustomEvent<HexRippleEventDetail>).detail;
       if (!detail) return;
 
+      targetDark = detail.nextTheme === "dark";
+
+      // If off-screen OR reduced motion, snap immediately & render 1 crisp frame on next visibility
+      if (!isVisible || prefersReducedMotion) {
+        snapAllToTheme(targetDark);
+        return;
+      }
+
       const projected = projectScreenToGrid(detail.x, detail.y);
       ripple.originX = projected ? projected.x : 14;
       ripple.originY = projected ? projected.y : 10;
-      ripple.toDark = detail.nextTheme === "dark";
-      targetDark = ripple.toDark;
-
-      if (prefersReducedMotion) {
-        ripple.active = false;
-        for (let i = 0; i < count; i++) {
-          rods[i].themeMix = targetDark ? 1 : 0;
-          rods[i].waveImpulse = 0;
-          rods[i].waveShimmer = 0;
-        }
-        backdropMat.color.setHex(targetDark ? 0x0b0c10 : 0xcfc9be);
-        return;
-      }
+      ripple.toDark = targetDark;
 
       let maxD = 0;
       for (let i = 0; i < count; i++) {
@@ -264,7 +293,7 @@ export default function HexRodBackground() {
     };
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (prefersReducedMotion) return;
+      if (prefersReducedMotion || !isVisible) return;
       const rect = container.getBoundingClientRect();
       if (
         event.clientY < rect.top - 60 ||
@@ -290,6 +319,7 @@ export default function HexRodBackground() {
       if (!container) return;
       width = container.clientWidth || window.innerWidth;
       height = container.clientHeight || window.innerHeight;
+      if (width === 0 || height === 0) return;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
@@ -299,17 +329,7 @@ export default function HexRodBackground() {
     document.addEventListener("mouseleave", handlePointerLeave);
     window.addEventListener("resize", handleResize);
 
-    let isVisible = true;
-    const visibilityObserver = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = entry.isIntersecting;
-      },
-      { threshold: 0.01 }
-    );
-    visibilityObserver.observe(container);
-
     const updateFrame = (time: number) => {
-      // Single unified expanding wave radius (cubic ease-out over ~0.75s)
       let waveRadius = -1;
       const bandWidth = 3.2;
       if (ripple.active) {
@@ -318,7 +338,6 @@ export default function HexRodBackground() {
         const eased = 1 - Math.pow(1 - t, 3);
         waveRadius = eased * ripple.maxDist;
 
-        // Swap seam backdrop only after wave sweeps completely past center so no gray flashes ahead
         if (t > 0.65) {
           backdropMat.color.setHex(ripple.toDark ? 0x0b0c10 : 0xcfc9be);
         }
@@ -329,7 +348,6 @@ export default function HexRodBackground() {
         }
       }
 
-      // Compute average dark mix across rods for smooth, subtle point-light & material sync
       let darkSum = 0;
 
       const gaussianRadius = radius * 3.5;
@@ -342,12 +360,11 @@ export default function HexRodBackground() {
 
         const breathe = prefersReducedMotion
           ? 0
-          : Math.sin(time * 0.0008 + rod.phase) * 0.065;
+          : Math.sin(time * 0.0008 + rod.phase) * 0.065 * displacementScale;
 
         let targetZ = breathe;
         let influence = 0;
 
-        // Per-rod unified wave switch: untouched rods stay 100% crisp in old theme
         if (ripple.active) {
           const dist = Math.hypot(
             rod.x - ripple.originX,
@@ -355,13 +372,12 @@ export default function HexRodBackground() {
           );
           const diff = waveRadius - dist;
           if (diff >= 0) {
-            // Rod is behind wave front — cleanly transition into new theme
             const targetMix = ripple.toDark ? 1 : 0;
             rod.themeMix += (targetMix - rod.themeMix) * 0.42;
 
             if (diff < bandWidth) {
               const crest = Math.sin((diff / bandWidth) * Math.PI);
-              rod.waveImpulse = -crest * 0.72;
+              rod.waveImpulse = -crest * 0.72 * displacementScale;
               rod.waveShimmer = crest;
             } else {
               rod.waveImpulse *= 0.85;
@@ -382,9 +398,9 @@ export default function HexRodBackground() {
           const distSq = dx * dx + dy * dy;
           influence = Math.exp(-distSq / twoSigmaSq);
 
-          // Light Mode: rise upward (+20% taller = 1.66) casting crisp soft shadows
-          // Dark Mode: dip downward (-1.48) into a sculpted 3D crater
-          targetZ += rod.themeMix > 0.5 ? -influence * 1.48 : influence * 1.66;
+          // Light Mode: rise upward (+); Dark Mode: dip downward (-)
+          const maxLift = (rod.themeMix > 0.5 ? -1.48 : 1.66) * displacementScale;
+          targetZ += influence * maxLift;
         }
 
         targetZ += rod.waveImpulse;
@@ -393,7 +409,7 @@ export default function HexRodBackground() {
         rod.vz = (rod.vz + force) * damping;
         rod.z += rod.vz;
 
-        // Place rod so its front cap sits at z = rod.z
+        // Rod body
         dummy.position.set(rod.x, rod.y, rod.z - rodHeight / 2);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -402,31 +418,33 @@ export default function HexRodBackground() {
         tempRodColor.copy(lightRodColor).lerp(darkRodColor, rod.themeMix);
         rodMesh.setColorAt(i, tempRodColor);
 
-        // Thin top-rim edge highlight
+        // Top-rim architectural edge (always visible in both Light & Dark Mode)
         dummy.position.set(rod.x, rod.y, rod.z + 0.008);
         dummy.updateMatrix();
         rimMesh.setMatrixAt(i, dummy.matrix);
 
-        const dipIntensity = Math.min(1, Math.max(0, -rod.z / 1.15));
-        const edgeGlow = Math.min(1, Math.max(dipIntensity * 0.9, rod.waveShimmer));
+        // Proportional edge intensity from rise (light) or dip (dark) or ripple wavefront
+        const motionFactor =
+          rod.themeMix > 0.5
+            ? Math.min(1, Math.max(0, -rod.z / (1.15 * displacementScale)))
+            : Math.min(1, Math.max(0, rod.z / (1.25 * displacementScale)));
+        const edgeGlow = Math.min(1, Math.max(motionFactor, rod.waveShimmer));
 
-        tempRimColor
-          .copy(lightRimRest)
-          .lerp(darkRimRest, rod.themeMix)
-          .lerp(accentGold, edgeGlow * (rod.themeMix > 0.5 ? 0.9 : 0.35));
-        rimMesh.setColorAt(i, tempRimColor);
+        tempRestEdge.copy(lightRestEdge).lerp(darkRestEdge, rod.themeMix);
+        tempActiveEdge.copy(lightActiveEdge).lerp(darkActiveEdge, rod.themeMix);
+        tempFinalEdge.copy(tempRestEdge).lerp(tempActiveEdge, edgeGlow);
+        rimMesh.setColorAt(i, tempFinalEdge);
       }
 
       const avgDark = darkSum / count;
 
-      // Smoothly modulate only after wave progresses (zero sudden flash)
       rodMaterial.roughness = THREE.MathUtils.lerp(0.82, 0.56, avgDark);
       rodMaterial.metalness = THREE.MathUtils.lerp(0.04, 0.24, avgDark);
       ambientLight.intensity = THREE.MathUtils.lerp(0.62, 0.44, avgDark);
       keyLight.intensity = THREE.MathUtils.lerp(1.75, 1.6, avgDark);
       rimLight.intensity = THREE.MathUtils.lerp(0.42, 0.7, avgDark);
 
-      cursorLight.intensity = avgDark * 10;
+      cursorLight.intensity = avgDark * (isFooter ? 5.5 : 10);
       cursorLight.position.set(
         pointer.x,
         pointer.y,
@@ -437,18 +455,23 @@ export default function HexRodBackground() {
       if (rodMesh.instanceColor) rodMesh.instanceColor.needsUpdate = true;
       rimMesh.instanceMatrix.needsUpdate = true;
       if (rimMesh.instanceColor) rimMesh.instanceColor.needsUpdate = true;
-
-      rimMaterial.opacity = THREE.MathUtils.lerp(
-        0.04,
-        0.55,
-        Math.max(
-          avgDark * 0.14,
-          ripple.active ? 0.72 : 0,
-          pointer.active && avgDark > 0.4 ? 0.58 : 0
-        )
-      );
     };
 
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        const wasVisible = isVisible;
+        isVisible = entry.isIntersecting;
+        if (isVisible && !wasVisible && needsStaticSnapRender) {
+          updateFrame(performance.now());
+          renderer.render(scene, camera);
+          needsStaticSnapRender = false;
+        }
+      },
+      { threshold: 0.01 }
+    );
+    visibilityObserver.observe(container);
+
+    // Initial synchronous render
     updateFrame(0);
     renderer.render(scene, camera);
 
@@ -457,6 +480,7 @@ export default function HexRodBackground() {
       if (isVisible) {
         updateFrame(time);
         renderer.render(scene, camera);
+        needsStaticSnapRender = false;
       }
       rafId = window.requestAnimationFrame(animate);
     };
@@ -480,26 +504,41 @@ export default function HexRodBackground() {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [isFooter]);
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-hidden"
+      className={`pointer-events-none absolute inset-0 z-0 h-full w-full overflow-hidden ${
+        isFooter ? "opacity-45 dark:opacity-50" : "opacity-100"
+      }`}
     >
-      {/* Subtle radial vignette for crisp typography legibility */}
-      <div
-        aria-hidden="true"
-        style={{ background: "var(--hero-vignette)" }}
-        className="pointer-events-none absolute inset-0 z-10"
-      />
-      {/* Seamless bottom fade into next section */}
-      <div
-        aria-hidden="true"
-        style={{ background: "var(--hero-bottom-fade)" }}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-36"
-      />
+      {/* Subtle radial vignette for text legibility */}
+      {!isFooter && (
+        <div
+          aria-hidden="true"
+          style={{ background: "var(--hero-vignette)" }}
+          className="pointer-events-none absolute inset-0 z-10"
+        />
+      )}
+
+      {/* Hero: seamless bottom fade into solid Principal's Desk section */}
+      {!isFooter && (
+        <div
+          aria-hidden="true"
+          style={{ background: "var(--hero-bottom-fade)" }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32"
+        />
+      )}
+
+      {/* Footer: smooth top 140px mask emerging gracefully from solid Tenure section */}
+      {isFooter && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[140px] bg-gradient-to-b from-surface via-surface/65 to-transparent"
+        />
+      )}
     </div>
   );
 }
